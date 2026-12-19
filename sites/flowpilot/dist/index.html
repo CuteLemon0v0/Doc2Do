@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="FlowPilot turns technical documents into actionable, AI-assisted developer workflows." />
+    <title>FlowPilot — AI Workspace for Developers</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <main id="homeView" class="home-view">
+        <nav class="site-nav shell" aria-label="Primary navigation">
+          <button class="brand brand-button" data-home aria-label="FlowPilot home">
+            <span class="brand-mark"><span></span><span></span><span></span></span>
+            <span>FlowPilot</span>
+          </button>
+          <div class="nav-links">
+            <a href="#examples">Examples</a>
+            <a href="#templates">Templates</a>
+            <a href="https://github.com" target="_blank" rel="noreferrer">GitHub <span class="external">↗</span></a>
+          </div>
+          <div class="nav-actions">
+            <button class="icon-button" aria-label="Toggle theme" id="themeToggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+            </button>
+            <button class="button ghost small" data-open-workspace>Open workspace</button>
+          </div>
+        </nav>
+
+        <section class="hero shell">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="live-dot"></span> Open-source AI workspace for developers</div>
+            <h1>Turn technical docs<br />into <span>actionable workflows.</span></h1>
+            <p class="hero-subtitle">Upload documentation. FlowPilot maps every step, links it back to the source, and helps you get the work done.</p>
+
+            <label class="upload-card" id="uploadCard" for="fileInput">
+              <input id="fileInput" type="file" accept=".pdf,.docx,.md,.txt" />
+              <span class="upload-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+              </span>
+              <span class="upload-copy"><strong>Drop your technical document here</strong><small>PDF, DOCX, Markdown or TXT · Up to 25 MB</small></span>
+              <span class="button primary choose-button">Choose a document</span>
+            </label>
+
+            <div class="try-row" id="examples">
+              <span>Try an example</span>
+              <button class="example-pill" data-example="Docker Production Deployment"><span class="pill-icon docker">◆</span> Docker deployment</button>
+              <button class="example-pill" data-example="REST API Testing Guide"><span class="pill-icon api">⌁</span> API testing</button>
+              <button class="example-pill" data-example="Python Environment Setup"><span class="pill-icon python">⌘</span> Python setup</button>
+            </div>
+
+            <div class="trust-row">
+              <span><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg> Local-first</span>
+              <span><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg> Bring your own model</span>
+              <span><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg> MIT licensed</span>
+            </div>
+          </div>
+
+          <div class="hero-product" aria-label="FlowPilot workspace preview">
+            <div class="ambient orb-one"></div><div class="ambient orb-two"></div>
+            <div class="product-window">
+              <div class="window-top">
+                <div class="window-brand"><span class="mini-mark"></span> FlowPilot</div>
+                <span class="window-path">/ Workspaces / Docker Deployment</span>
+                <span class="saved"><i></i> Saved</span>
+              </div>
+              <div class="window-body">
+                <aside class="mini-sidebar">
+                  <div class="mini-nav active"><span>◈</span> Workflow</div>
+                  <div class="mini-nav"><span>✓</span> Tasks <b>5</b></div>
+                  <div class="mini-nav"><span>▤</span> Documents</div>
+                  <div class="mini-source"><small>SOURCE FILE</small><p><span>PDF</span> docker-guide.pdf</p></div>
+                </aside>
+                <div class="mini-canvas">
+                  <div class="mini-head"><div><small>Generated workflow</small><strong>Docker Deployment</strong></div><span>5 steps</span></div>
+                  <svg class="mini-lines" viewBox="0 0 420 270" preserveAspectRatio="none"><path d="M82 36v30c0 22 26 18 26 40v12"/><path d="M108 158v34"/><path d="M108 230h110c18 0 18-20 18-30v-6"/><path d="M269 151h53c20 0 20 18 20 32v11"/></svg>
+                  <button class="flow-node start-node" style="left:48px;top:28px"><i>▶</i><span>Start deployment<small>Trigger</small></span></button>
+                  <button class="flow-node check-node" style="left:62px;top:117px"><i>✓</i><span>Environment check<small>Completed</small></span></button>
+                  <button class="flow-node task-node selected" style="left:62px;top:199px"><i>⬡</i><span>Build Docker image<small>In progress</small></span></button>
+                  <button class="flow-node task-node" style="left:235px;top:117px"><i>⬡</i><span>Start container<small>Pending</small></span></button>
+                  <button class="flow-node end-node" style="left:286px;top:199px"><i>✦</i><span>Health check<small>Final check</small></span></button>
+                  <div class="cursor-tag"><span></span> You</div>
+                </div>
+                <aside class="mini-copilot">
+                  <div class="copilot-title"><span>✦</span> AI Copilot</div>
+                  <div class="context-chip">Context: Build Docker image</div>
+                  <div class="ai-bubble">Your Dockerfile is ready. Build the production image from the project root.</div>
+                  <div class="code-block"><small>RUN</small><code>docker build -t app:latest .</code></div>
+                  <div class="mini-ask">Ask about this step <span>↑</span></div>
+                </aside>
+              </div>
+            </div>
+            <div class="floating-proof proof-left"><span class="proof-icon">⌁</span><div><small>Source linked</small><strong>Section 4.2 · Docker build</strong></div><i>✓</i></div>
+            <div class="floating-proof proof-right"><div class="proof-check">✓</div><div><strong>3 of 5 tasks complete</strong><small>Your progress is saved</small></div></div>
+          </div>
+        </section>
+
+        <section class="workspace-strip">
+          <div class="shell recent-section">
+            <div class="section-heading"><div><span>Your work, ready when you are</span><h2>Recent workspaces</h2></div><button class="text-button" data-open-workspace>View all</button></div>
+            <div class="workspace-grid">
+              <button class="workspace-card" data-open-workspace>
+                <div class="card-icon purple">◆</div><span class="card-menu">•••</span>
+                <h3>Docker Production Deployment</h3><p>Deployment workflow · 5 steps</p>
+                <div class="progress-line"><i style="width:60%"></i></div><footer><span>3 of 5 complete</span><time>12 min ago</time></footer>
+              </button>
+              <button class="workspace-card" data-open-workspace>
+                <div class="card-icon blue">⌁</div><span class="card-menu">•••</span>
+                <h3>REST API Testing Guide</h3><p>Testing workflow · 8 steps</p>
+                <div class="progress-line"><i style="width:25%"></i></div><footer><span>2 of 8 complete</span><time>Yesterday</time></footer>
+              </button>
+              <button class="workspace-card" data-open-workspace>
+                <div class="card-icon amber">⌘</div><span class="card-menu">•••</span>
+                <h3>Python Environment Setup</h3><p>Setup workflow · 6 steps</p>
+                <div class="progress-line"><i style="width:100%"></i></div><footer><span class="complete-text">Completed</span><time>3 days ago</time></footer>
+              </button>
+              <button class="new-workspace" id="newWorkspace"><span>＋</span><strong>New workspace</strong><small>Start from a document</small></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="template-section shell" id="templates">
+          <div class="section-heading"><div><span>Built by developers, for developers</span><h2>Community templates</h2></div><button class="text-button">Explore templates</button></div>
+          <div class="template-grid">
+            <article class="template-card"><div class="template-top indigo"><span>DEPLOY</span><div class="template-flow"><i></i><b></b><i></i><b></b><i></i></div></div><div class="template-body"><div class="template-meta"><span>DevOps</span><small>1.2k uses</small></div><h3>Production Docker Deployment</h3><p>Build, ship, verify, and troubleshoot a Dockerized service.</p><footer><span><i class="avatar a1">AK</i> by akira-dev</span><button class="fork-button" data-example="Production Docker Deployment">Fork template</button></footer></div></article>
+            <article class="template-card"><div class="template-top cyan"><span>TEST</span><div class="terminal-lines"><i></i><i></i><i></i></div></div><div class="template-body"><div class="template-meta"><span>Testing</span><small>864 uses</small></div><h3>REST API Release Checklist</h3><p>A practical workflow for endpoint, contract, and load testing.</p><footer><span><i class="avatar a2">MS</i> by marina-s</span><button class="fork-button" data-example="REST API Release Checklist">Fork template</button></footer></div></article>
+            <article class="template-card"><div class="template-top green"><span>DEBUG</span><div class="pulse-line"><i></i></div></div><div class="template-body"><div class="template-meta"><span>Operations</span><small>647 uses</small></div><h3>Linux Incident Triage</h3><p>Move from first signal to root-cause evidence without missed checks.</p><footer><span><i class="avatar a3">JL</i> by jun-lin</span><button class="fork-button" data-example="Linux Incident Triage">Fork template</button></footer></div></article>
+          </div>
+        </section>
+
+        <footer class="site-footer shell"><div class="brand"><span class="brand-mark"><span></span><span></span><span></span></span><span>FlowPilot</span></div><p>Your documents. Your workflows. Your AI workspace.</p><span>Open source · Local first</span></footer>
+      </main>
+
+      <main id="workspaceView" class="workspace-view" hidden>
+        <header class="workspace-topbar">
+          <button class="brand brand-button workspace-brand" data-home><span class="brand-mark"><span></span><span></span><span></span></span><span>FlowPilot</span></button>
+          <div class="breadcrumb"><button data-home>Workspaces</button><span>/</span><strong id="workspaceName">Docker Production Deployment</strong></div>
+          <div class="workspace-actions"><span class="save-state"><i></i> Saved</span><button class="button ghost small" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg> Export</button><button class="button primary small" id="shareBtn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="19" r="2"/><path d="m8 11 8-5m-8 7 8 5"/></svg> Share</button><button class="user-avatar">JD</button></div>
+        </header>
+        <div class="workspace-layout">
+          <aside class="workspace-sidebar">
+            <div class="sidebar-section-label">Workspace</div>
+            <nav class="side-nav"><button><span>⌂</span> Overview</button><button><span>▤</span> Documents <b>2</b></button><button class="active"><span>◈</span> Workflow</button><button><span>✓</span> Tasks <b>5</b></button><button><span>↺</span> History</button></nav>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-label">Source files <button>＋</button></div>
+            <button class="source-file selected"><i class="pdf-icon">PDF</i><span>docker-guide.pdf<small>2.4 MB · Parsed</small></span><b>•••</b></button>
+            <button class="source-file"><i class="yaml-icon">YML</i><span>compose.yaml<small>3.8 KB · Parsed</small></span><b>•••</b></button>
+            <div class="sidebar-bottom"><button><span>?</span> Help & docs</button><button><span>⚙</span> Settings</button><div class="local-badge"><i></i><span><strong>Running locally</strong><small>Your data stays here</small></span></div></div>
+          </aside>
+
+          <section class="workspace-main">
+            <div class="workspace-heading"><div><div class="title-line"><h1 id="mainWorkflowTitle">Docker Production Deployment</h1><span class="ready-badge">Ready</span></div><p>Generated from 2 source files · Updated just now</p></div><div class="heading-actions"><button class="icon-button" aria-label="More actions">•••</button><button class="button primary" id="startWorking">▶&nbsp; Start working</button></div></div>
+            <div class="view-tabs"><button class="active" data-tab="workflow"><span>◈</span> Workflow</button><button data-tab="tasks"><span>✓</span> Tasks <b>5</b></button><button data-tab="source"><span>▤</span> Source</button></div>
+
+            <div class="panel workflow-panel active" id="workflowPanel">
+              <div class="canvas-toolbar"><button class="tool-button active" title="Select">↖</button><button class="tool-button" title="Pan">✥</button><span></span><button class="tool-button" id="zoomOut">−</button><strong id="zoomValue">100%</strong><button class="tool-button" id="zoomIn">＋</button><span></span><button class="tool-button" id="fitCanvas">⌗</button></div>
+              <div class="workflow-canvas" id="workflowCanvas">
+                <div class="canvas-dots"></div>
+                <div class="workflow-stage" id="workflowStage">
+                  <svg class="connector-layer" viewBox="0 0 900 650" preserveAspectRatio="none">
+                    <path class="edge done" d="M450 83V128"/><path class="edge done" d="M450 210V255"/><path class="edge active" d="M450 337V382"/><path class="edge" d="M450 464V509"/><path class="edge branch" d="M560 296H690c25 0 25 28 25 50v36"/>
+                    <circle cx="450" cy="128" r="3" class="edge-dot done"/><circle cx="450" cy="255" r="3" class="edge-dot done"/><circle cx="450" cy="382" r="3" class="edge-dot active"/>
+                  </svg>
+                  <button class="canvas-node compact start" data-node="start" style="left:335px;top:30px"><i>▶</i><span><strong>Start deployment</strong><small>Workflow trigger</small></span><em>•••</em></button>
+                  <button class="canvas-node completed" data-node="environment" style="left:315px;top:128px"><i>✓</i><span><b>CHECK</b><strong>Environment check</strong><small>Docker 24+ · 2 requirements</small></span><em>•••</em><mark>Completed</mark></button>
+                  <button class="canvas-node completed" data-node="dependencies" style="left:315px;top:255px"><i>✓</i><span><b>TASK</b><strong>Install dependencies</strong><small>3 commands · Source linked</small></span><em>•••</em><mark>Completed</mark></button>
+                  <button class="canvas-node selected running" data-node="build" style="left:315px;top:382px"><i>⬡</i><span><b>TASK</b><strong>Build Docker image</strong><small>1 command · Source linked</small></span><em>•••</em><mark>In progress</mark></button>
+                  <button class="canvas-node" data-node="container" style="left:315px;top:509px"><i>⬡</i><span><b>TASK</b><strong>Start container</strong><small>2 commands · Source linked</small></span><em>•••</em><mark>Pending</mark></button>
+                  <button class="canvas-node branch-node" data-node="troubleshoot" style="left:585px;top:382px"><i>◇</i><span><b>CONDITION</b><strong>Build failed?</strong><small>Open troubleshooting path</small></span><em>•••</em></button>
+                  <button class="canvas-node health" data-node="health" style="left:315px;top:615px"><i>✦</i><span><b>CHECK</b><strong>Verify health endpoint</strong><small>Final verification</small></span><em>•••</em></button>
+                </div>
+                <div class="canvas-legend"><span><i class="legend-green"></i> Completed</span><span><i class="legend-blue"></i> In progress</span><span><i class="legend-gray"></i> Pending</span></div>
+              </div>
+            </div>
+
+            <div class="panel tasks-panel" id="tasksPanel">
+              <div class="task-summary"><div><strong>2</strong><span>Completed</span></div><div><strong>1</strong><span>In progress</span></div><div><strong>2</strong><span>Remaining</span></div><div class="summary-progress"><span><i></i></span><small>40% complete</small></div></div>
+              <div class="task-list"><button class="task-row done"><i>✓</i><span><strong>Environment check</strong><small>Completed 8 minutes ago</small></span><em>View result</em></button><button class="task-row done"><i>✓</i><span><strong>Install dependencies</strong><small>Completed 5 minutes ago</small></span><em>View result</em></button><button class="task-row current" data-node="build"><i>3</i><span><strong>Build Docker image</strong><small>In progress · Started 3 minutes ago</small></span><em>Continue</em></button><button class="task-row"><i>4</i><span><strong>Start container</strong><small>Waiting for previous step</small></span><em>Pending</em></button><button class="task-row"><i>5</i><span><strong>Verify health endpoint</strong><small>Waiting for previous step</small></span><em>Pending</em></button></div>
+            </div>
+
+            <div class="panel source-panel" id="sourcePanel">
+              <div class="source-document"><header><div><i class="pdf-icon">PDF</i><span><strong>docker-guide.pdf</strong><small>Page 14 of 32</small></span></div><div><button>−</button><strong>100%</strong><button>＋</button></div></header><article><span class="doc-kicker">4.2 · Building the production image</span><h2>Build the Docker image</h2><p>From the project root, build the production image using the supplied Dockerfile. The build context must include the application source and dependency manifests.</p><pre><code>docker build -t app:latest .</code></pre><div class="source-highlight"><span>Linked to task</span><p>Verify that the image exists locally before starting a container. If the build fails, check the base image, network access, and build context.</p></div></article></div>
+            </div>
+          </section>
+
+          <aside class="copilot-panel">
+            <header><div><span class="copilot-spark">✦</span><div><strong>AI Copilot</strong><small><i></i> Workspace context on</small></div></div><button class="icon-button" aria-label="More copilot actions">•••</button></header>
+            <div class="copilot-context"><span>Current context</span><button id="contextChip"><i>⬡</i> Build Docker image <b>×</b></button></div>
+            <div class="chat-stream" id="chatStream">
+              <div class="chat-day"><span>Today</span></div>
+              <div class="message ai"><i>✦</i><div><p>You’re on <strong>Build Docker image</strong>. The source recommends building from the project root with the production Dockerfile.</p><div class="chat-code"><header><span>Terminal</span><button data-copy="docker build -t app:latest .">Copy</button></header><code>docker build -t app:latest .</code></div><div class="evidence-link"><span>▤</span><div><strong>docker-guide.pdf</strong><small>Section 4.2 · Page 14</small></div><button data-tab-target="source">View</button></div></div></div>
+              <div class="message user"><div>What should I check if the build fails?</div></div>
+              <div class="message ai"><i>✦</i><div><p>Start with these four checks:</p><ol><li>Confirm the base image tag exists.</li><li>Check network access to the registry.</li><li>Verify the build context and <code>.dockerignore</code>.</li><li>Make sure the Docker daemon has enough disk space.</li></ol><button class="preview-change" id="changePreview"><span>✦</span><div><strong>Add troubleshooting checklist</strong><small>Preview a workflow change</small></div><b>›</b></button></div></div>
+            </div>
+            <div class="suggestion-chips"><button>Explain this step</button><button>Show source evidence</button><button>Help me troubleshoot</button></div>
+            <form class="chat-form" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Ask about this workflow..."></textarea><div><span><button type="button" title="Attach">＋</button><small>⌘ Enter</small></span><button class="send-button" type="submit" aria-label="Send message">↑</button></div></form>
+            <footer>AI can make mistakes. Verify commands before running.</footer>
+          </aside>
+        </div>
+      </main>
+
+      <div class="modal-overlay" id="generationModal" hidden>
+        <div class="generation-modal"><div class="generation-visual"><span class="doc-sheet"><i></i><i></i><i></i></span><span class="scan-line"></span><span class="gen-spark">✦</span></div><div class="generation-copy"><span class="modal-kicker">Creating your workspace</span><h2>Analyzing your document</h2><p id="generationSubtitle">Finding the steps, decisions, and source evidence that matter.</p></div><div class="generation-steps" id="generationSteps"><div class="active"><i></i><span><strong>Document parsing</strong><small>Reading sections and code blocks</small></span><b class="step-status">Working</b></div><div><i></i><span><strong>Step extraction</strong><small>Identifying actionable tasks</small></span><b class="step-status">Waiting</b></div><div><i></i><span><strong>Logic recognition</strong><small>Mapping checks and conditions</small></span><b class="step-status">Waiting</b></div><div><i></i><span><strong>Workflow generation</strong><small>Building nodes and connections</small></span><b class="step-status">Waiting</b></div></div><div class="generation-footer"><span><i id="progressBar"></i></span><small id="progressLabel">12%</small></div></div>
+      </div>
+
+      <div class="modal-overlay" id="changeModal" hidden>
+        <div class="change-modal"><header><div><span>✦</span><div><strong>Review workflow change</strong><small>AI-generated preview</small></div></div><button class="close-modal" data-close-change>×</button></header><div class="change-request"><span>Your request</span><p>Add a troubleshooting checklist when the Docker image build fails.</p></div><div class="change-list"><div><i class="add">＋</i><span><strong>Add 1 task node</strong><small>“Check build prerequisites”</small></span></div><div><i class="edit">⌁</i><span><strong>Update 1 connection</strong><small>Build failed? → Check build prerequisites</small></span></div><div><i class="keep">✓</i><span><strong>Preserve existing progress</strong><small>2 completed tasks will not change</small></span></div></div><footer><button class="button ghost" data-close-change>Cancel</button><button class="button primary" id="applyChange">Apply change</button></footer></div>
+      </div>
+
+      <div class="toast" id="toast"><span>✓</span><p>Done</p></div>
+    </div>
+    <script src="./app.js"></script>
+  </body>
+</html>

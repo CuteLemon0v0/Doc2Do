@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: Inter, "HarmonyOS Sans SC", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f6f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --background: 225 33% 98%;
+  --foreground: 222 30% 15%;
+  --primary: 232 82% 67%;
+  --primary-foreground: 0 0% 100%;
+  --border: 220 20% 90%;
+  --radius: 0.75rem;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, textarea { font: inherit; }
+a { color: inherit; text-decoration: none; }
+
+.react-flow__node {
+  border: 1px solid #dfe3ec;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 22px rgba(32, 40, 58, 0.08);
+  padding: 12px 18px;
+  color: #20283a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.react-flow__node-input { border-color: #6578f1; }
+.react-flow__node-output { border-color: #65d6b0; }
+.react-flow__edge-path { stroke: #a5b4fc; stroke-width: 2; }
