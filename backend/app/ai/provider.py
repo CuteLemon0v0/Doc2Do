@@ -78,24 +78,16 @@ class OpenAICompatibleProvider:
         try:
             async with (
                 asyncio.timeout(self.timeout),
-                httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client,
-                client.stream(
-                    "POST",
-                    self.endpoint,
-                    headers=headers,
-                    json=self.payload(system_prompt, user_prompt),
-                ) as response,
+                httpx.AsyncClient(
+                    timeout=self.timeout,
+                    trust_env=False,
+                    # HTTPX retries connection establishment only, before sending the POST.
+                    transport=httpx.AsyncHTTPTransport(retries=1, trust_env=False),
+                ) as client,
             ):
-                if 300 <= response.status_code < 400:
-                    raise ProviderError("model_redirect", "The model endpoint returned a redirect.")
-                response.raise_for_status()
-                body = bytearray()
-                async for chunk in response.aiter_bytes():
-                    body.extend(chunk)
-                    if len(body) > 512 * 1024:
-                        raise ProviderError(
-                            "model_response_too_large", "The model response is too large."
-                        )
+                body = await self.read_response(
+                    client, headers, self.payload(system_prompt, user_prompt)
+                )
         except (httpx.TimeoutException, TimeoutError) as exc:
             raise ProviderError("model_timeout", "The model endpoint timed out.") from exc
         except httpx.HTTPStatusError as exc:
@@ -103,17 +95,48 @@ class OpenAICompatibleProvider:
             raise ProviderError(
                 "model_http_error", f"The model endpoint returned HTTP {status}."
             ) from exc
-        except (httpx.RequestError, UnicodeError) as exc:
+        except httpx.DecodingError as exc:
+            raise ProviderError(
+                "model_invalid_output", "The model response could not be decoded."
+            ) from exc
+        except (httpx.RequestError, UnicodeError, ValueError) as exc:
             raise ProviderError(
                 "model_unreachable", "Could not contact the model endpoint."
             ) from exc
 
         try:
             choice = json.loads(body)["choices"][0]
-            if choice.get("finish_reason") in {"length", "content_filter", "tool_calls"}:
+            if choice.get("finish_reason") in ("length", "content_filter", "tool_calls"):
                 raise ValueError("Incomplete response")
             return output_model.model_validate_json(choice["message"]["content"], strict=True)
         except (AttributeError, KeyError, IndexError, TypeError, ValueError) as exc:
             raise ProviderError(
                 "model_invalid_output", "The model returned incomplete or invalid structured JSON."
             ) from exc
+
+    async def read_response(
+        self, client: httpx.AsyncClient, headers: dict[str, str], payload: dict[str, object]
+    ) -> bytearray:
+        async with client.stream("POST", self.endpoint, headers=headers, json=payload) as response:
+            if 300 <= response.status_code < 400:
+                raise ProviderError("model_redirect", "The model endpoint returned a redirect.")
+            status = response.status_code
+            if status in (401, 403):
+                raise ProviderError(
+                    "model_auth_failed",
+                    "The model refused access. Check LLM_API_KEY and model access.",
+                )
+            if status == 429 or status >= 500:
+                raise ProviderError(
+                    "model_temporarily_unavailable",
+                    f"The model returned HTTP {status}. Review a new preview after waiting.",
+                )
+            response.raise_for_status()
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                if len(body) + len(chunk) > 512 * 1024:
+                    raise ProviderError(
+                        "model_response_too_large", "The model response is too large."
+                    )
+                body.extend(chunk)
+            return body

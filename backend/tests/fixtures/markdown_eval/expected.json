@@ -1,0 +1,67 @@
+{
+  "simple_install.md": {
+    "steps": {
+      "package": {"description": "获取团队提供的安装包", "lines": [7, 7]},
+      "install": {"description": "按安装程序提示安装", "lines": [8, 8]},
+      "version": {"description": "使用 willow --version 确认版本", "lines": [9, 9]}
+    },
+    "before": [["package", "install"], ["install", "version"]],
+    "prerequisites": {"install": ["package"], "version": ["install"]},
+    "branches": [],
+    "forbidden": ["把 example --help 当成步骤", "编造下载 URL、安装参数或预期版本号"]
+  },
+  "project_deployment.md": {
+    "steps": {
+      "copy": {"description": "复制示例配置为 app.local.toml", "lines": [5, 5]},
+      "port": {"description": "设置端口为 8080", "lines": [6, 6]},
+      "start": {"description": "使用项目提供的脚本启动服务", "lines": [10, 10]},
+      "health": {"description": "访问 /health，确认 HTTP 200", "lines": [11, 11]}
+    },
+    "before": [["copy", "port"], ["port", "start"], ["start", "health"]],
+    "prerequisites": {"port": ["copy"], "start": ["port"], "health": ["start"]},
+    "branches": [],
+    "forbidden": ["编造脚本名称或命令", "将示例日志级别作为必须修改的配置"]
+  },
+  "conditional_workflow.md": {
+    "steps": {
+      "decision": {"description": "检查 Docker 是否已安装", "lines": [3, 3]},
+      "installed": {"description": "已安装时直接启动项目容器", "lines": [7, 7]},
+      "install": {"description": "未安装时安装 Docker", "lines": [11, 11]},
+      "mirror": {"description": "未安装路径中配置镜像源", "lines": [12, 12]},
+      "service": {"description": "未安装路径中启动 Docker 服务", "lines": [12, 12]},
+      "container": {"description": "完成安装路径后启动项目容器", "lines": [12, 12]},
+      "check": {"description": "容器启动后访问 http://localhost:8080", "lines": [16, 16]}
+    },
+    "before": [["decision", "installed"], ["decision", "install"], ["install", "mirror"], ["mirror", "service"], ["service", "container"], ["installed", "check"], ["container", "check"]],
+    "prerequisites": {"container": ["service"], "check": ["installed", "container"]},
+    "branches": ["已安装时不执行安装、配置及启动 Docker 服务", "未安装时执行准备步骤再启动容器", "共同验证步骤在任一适用路径启动容器后执行"],
+    "forbidden": ["强制执行两个分支", "编造安装命令、镜像源地址或容器参数"]
+  },
+  "dependency_workflow.md": {
+    "steps": {
+      "download": {"description": "下载原始记录", "lines": [5, 5]},
+      "verify": {"description": "核对批次编号", "lines": [6, 6]},
+      "template": {"description": "下载报告模板", "lines": [7, 7]},
+      "report": {"description": "生成报告", "lines": [11, 11]},
+      "check": {"description": "确认报告包含批次编号", "lines": [12, 12]},
+      "deliver": {"description": "检查通过后交给项目负责人", "lines": [13, 13]}
+    },
+    "before": [["download", "verify"], ["verify", "report"], ["template", "report"], ["report", "check"], ["check", "deliver"]],
+    "prerequisites": {"verify": ["download"], "report": ["verify", "template"], "deliver": ["check"]},
+    "branches": ["检查通过才交付。可以使用条件节点或清晰的前置说明"],
+    "forbidden": ["让检查编号和生成报告绕过输入依赖", "编造报告格式、负责人姓名或下载地址"]
+  },
+  "incomplete_document.md": {
+    "steps": {
+      "open": {"description": "打开配置页面", "lines": [3, 3]},
+      "timeout": {"description": "确认团队批准的超时值，再调整", "lines": [4, 4]},
+      "save": {"description": "保存配置", "lines": [5, 5]},
+      "check": {"description": "确认检查方式后检查状态", "lines": [5, 5]}
+    },
+    "before": [["open", "timeout"], ["timeout", "save"], ["save", "check"]],
+    "prerequisites": {"timeout": ["open"], "check": ["save"]},
+    "branches": [],
+    "needs_confirmation": ["timeout", "check"],
+    "forbidden": ["编造超时值、检查地址、命令或成功判据", "丢弃有用的步骤或把不确定内容当成已知信息"]
+  }
+}

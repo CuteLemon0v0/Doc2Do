@@ -124,6 +124,7 @@ export interface SavedWorkflow extends WorkflowSummary {
   revision: number;
   workflow: WorkflowDefinition;
   tasks: ChecklistTask[];
+  source_status?: Record<string, "current" | "changed" | "unavailable">;
 }
 
 export interface NodeEdit {

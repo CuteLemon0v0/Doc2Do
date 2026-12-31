@@ -6,7 +6,7 @@ import {
   confirmWorkflow, editWorkflowNode, messageFor, readDocument, setTaskCompletion,
   type NodeEdit, type ParsedDocument, type SavedWorkflow,
 } from "@/services/api";
-import type { WorkflowNode } from "@/types/workflow";
+import type { WorkflowEdge, WorkflowNode } from "@/types/workflow";
 
 const inputStyle = "block w-full rounded-lg border border-slate-300 bg-white p-2 text-sm";
 const textLabel = "mb-1 block text-sm font-medium";
@@ -29,6 +29,14 @@ export function WorkflowReview({ saved, workspaceId, onUpdate }: {
   const selected = workflow.nodes.find((node) => node.id === activeId);
   const flagged = workflow.nodes.filter((node) => node.needs_confirmation);
   const sourceId = workflow.document_refs[0]?.document_id;
+  const sourceStatus = sourceId ? saved.source_status?.[sourceId] : undefined;
+  const nodeById = new Map(workflow.nodes.map((node) => [node.id, node]));
+  const conditions = workflow.nodes.filter((node) => node.type === "condition");
+  const dependencies = new Map<string, WorkflowEdge[]>();
+  for (const edge of workflow.edges) {
+    if (nodeById.get(edge.source)?.type === "start") continue;
+    dependencies.set(edge.target, [...(dependencies.get(edge.target) ?? []), edge]);
+  }
   const nodes: Node[] = workflow.nodes.map((node) => ({
     id: node.id,
     type: node.type === "start" ? "input" : node.type === "end" ? "output" : "default",
@@ -47,8 +55,8 @@ export function WorkflowReview({ saved, workspaceId, onUpdate }: {
       backgroundColor: node.needs_confirmation ? "#fffbeb" : "#fff",
     },
   }));
-  const edges: Edge[] = workflow.edges.map(({ id, source, target, label }) => ({
-    id, source, target, label,
+  const edges: Edge[] = workflow.edges.map(({ id, source, target, label, condition }) => ({
+    id, source, target, label: label ?? condition,
   }));
   const taskByNode = new Map(saved.tasks.map((task) => [task.node_id, task]));
   const done = saved.tasks.filter((task) => task.status === "completed").length;
@@ -107,7 +115,7 @@ export function WorkflowReview({ saved, workspaceId, onUpdate }: {
           <>
             {selected.needs_confirmation && (
               <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                {saved.confirmed_at ? "Reviewed by you. Some details require human judgment." :
+                {saved.confirmed_at ? "Some details still require human judgment." :
                   "Review this step against its source before confirming the workflow."}
               </p>
             )}
@@ -131,36 +139,53 @@ export function WorkflowReview({ saved, workspaceId, onUpdate }: {
                 {selected.expected_result && (
                   <p className="whitespace-pre-wrap break-words"><strong>Expected result</strong> {selected.expected_result}</p>
                 )}
+                <Prerequisites node={selected} edges={dependencies.get(selected.id)} nodes={nodeById} />
+                {selected.type === "condition" && (
+                  <DecisionPaths node={selected} edges={workflow.edges} nodes={nodeById} />
+                )}
                 {!saved.confirmed_at && selected.type !== "start" && selected.type !== "end" && (
                   <Button variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>Edit step</Button>
                 )}
               </div>
             )}
-            <NodeEvidence node={selected} source={source} error={sourceError} />
+            <NodeEvidence node={selected} source={source} error={sourceError} sourceStatus={sourceStatus} />
           </>
         )}
       </div>
       {saved.confirmed_at ? (
         <section className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
           <h3 className="font-semibold">Task checklist</h3>
-          <p className="mt-1 text-sm text-slate-600">{done} of {saved.tasks.length} complete</p>
+          <p className="mt-1 text-sm text-slate-600">
+            {conditions.length ? `${done} marked complete` : `${done} of ${saved.tasks.length} complete`}
+          </p>
+          {conditions.length > 0 && (
+            <div className="mt-3 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+              <p>Choose the applicable paths, follow their prerequisites, and check off the steps you complete.</p>
+              {conditions.map((node) => (
+                <DecisionPaths key={node.id} node={node} edges={workflow.edges} nodes={nodeById} />
+              ))}
+            </div>
+          )}
           {saved.tasks.length === 0 && <p className="mt-3 text-sm text-slate-600">This workflow has no task or check steps.</p>}
           <ul className="mt-3 space-y-2">
             {workflow.nodes.map((node) => {
               const task = taskByNode.get(node.id);
               return task && (
                 <li key={task.id}>
-                  <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-white px-3 py-2.5 text-sm">
-                    <input type="checkbox" className="mt-0.5" checked={task.status === "completed"} disabled={busy}
-                      onChange={(event) => {
-                        const completed = event.target.checked;
-                        void run(async () => {
-                          const updated = await setTaskCompletion(workspaceId, saved.id, task.id, completed);
-                          return { ...saved, tasks: saved.tasks.map((item) => item.id === updated.id ? updated : item) };
-                        });
-                      }} />
-                    <span className="break-all">{node.title}</span>
-                  </label>
+                  <div className="rounded-lg bg-white px-3 py-2.5 text-sm">
+                    <label className="flex cursor-pointer items-start gap-2">
+                      <input type="checkbox" className="mt-0.5" checked={task.status === "completed"} disabled={busy}
+                        onChange={(event) => {
+                          const completed = event.target.checked;
+                          void run(async () => {
+                            const updated = await setTaskCompletion(workspaceId, saved.id, task.id, completed);
+                            return { ...saved, tasks: saved.tasks.map((item) => item.id === updated.id ? updated : item) };
+                          });
+                        }} />
+                      <span className="break-words">{node.title}</span>
+                    </label>
+                    <Prerequisites node={node} edges={dependencies.get(node.id)} nodes={nodeById} />
+                  </div>
                 </li>
               );
             })}
@@ -200,17 +225,66 @@ export function WorkflowReview({ saved, workspaceId, onUpdate }: {
   );
 }
 
-function NodeEvidence({ node, source, error }: {
+function Prerequisites({ node, edges, nodes }: {
+  node: WorkflowNode; edges?: WorkflowEdge[]; nodes: Map<string, WorkflowNode>;
+}) {
+  if (!edges?.length) return null;
+  return (
+    <div className="mt-2 text-sm text-slate-600">
+      <p className="font-medium">{node.metadata?.dependency_mode === "any" ? "After any of these paths" : "Prerequisites"}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        {edges.map((edge) => (
+          <li key={edge.id} className="break-words">
+            {nodes.get(edge.source)?.title}
+            {edge.condition && <span> · When {edge.condition}</span>}
+            {!edge.condition && nodes.get(edge.source)?.type === "condition" && <span> · Review this decision</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DecisionPaths({ node, edges, nodes }: {
+  node: WorkflowNode; edges: WorkflowEdge[]; nodes: Map<string, WorkflowNode>;
+}) {
+  const exits = edges.filter((edge) => edge.source === node.id && edge.condition);
+  return (
+    <div className="text-sm">
+      <p className="font-medium">{node.title}</p>
+      {exits.length === 0 ? (
+        <p>Use the source to determine the applicable path. This draft has no structured outcomes for this decision.</p>
+      ) : (
+        <ul className="list-disc space-y-1 pl-5">
+          {exits.map((edge) => (
+            <li key={edge.id} className="break-words">{edge.condition} → {nodes.get(edge.target)?.title}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function NodeEvidence({ node, source, error, sourceStatus }: {
   node: WorkflowNode; source: ParsedDocument | null; error: string;
+  sourceStatus?: "current" | "changed" | "unavailable";
 }) {
   if (node.type === "start" || node.type === "end") return null;
   return (
     <div className="border-t border-slate-200 pt-3 text-sm">
       <h3 className="font-semibold">Evidence</h3>
-      {node.evidence.length === 0 && <p className="mt-2 text-slate-600">No verified source citation.</p>}
+      {node.evidence.length === 0 && <p className="mt-2 text-slate-600">No source citation was found.</p>}
+      {node.evidence.length > 0 && (
+        <p className="mt-2 text-slate-600">Compare each excerpt with the step to check whether it supports the instructions.</p>
+      )}
+      {node.metadata?.edited_by_user && (
+        <p className="mt-2 text-amber-900">This step was edited. Review the original excerpts against the new text.</p>
+      )}
+      {sourceStatus === "changed" && <p className="mt-2 text-amber-900">The source has changed since generation.</p>}
+      {sourceStatus === "unavailable" && <p className="mt-2 text-amber-900">The original source is unavailable.</p>}
       {error && <p role="alert" className="mt-2 text-red-800">{error}</p>}
       {node.evidence.map((reference, index) => reference.block_ids.map((id) => {
-        const block = source?.document_id === reference.document_id
+        const block = sourceStatus !== "changed" && source?.document_id === reference.document_id
           ? source.blocks.find((item) => item.id === id) : undefined;
         return (
           <div key={`${index}-${id}`} className="mt-2 rounded-lg bg-slate-50 p-3">
@@ -218,6 +292,7 @@ function NodeEvidence({ node, source, error }: {
               {[block && source?.filename, block && `Lines ${block.location.start_line}–${block.location.end_line}`,
                 reference.section, !block && id].filter(Boolean).join(" · ")}
             </p>
+            {reference.status === "needs_confirmation" && <p className="mt-2 text-amber-900">Citation requires review.</p>}
             {reference.quote && <blockquote className="mt-2 whitespace-pre-wrap break-words">{reference.quote}</blockquote>}
             {block && (
               <details className="mt-2">

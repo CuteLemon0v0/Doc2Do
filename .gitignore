@@ -1,5 +1,6 @@
 # Local configuration
 .env
+.env.*
 !.env.example
 
 # Python
@@ -31,6 +32,12 @@ Thumbs.db
 # Runtime data
 data/
 uploads/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
 
 # Local prototype deployment package
 sites/*.tgz

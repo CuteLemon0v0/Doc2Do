@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -9,6 +9,7 @@ from app.schemas.workflow import WorkflowDefinition
 from app.workflow.generator import Instruction, Title
 
 BlockId = Annotated[str, StringConstraints(min_length=1, max_length=120)]
+SourceStatus = Literal["current", "changed", "unavailable"]
 
 
 class PreviewRequest(BaseModel):
@@ -53,6 +54,7 @@ class WorkflowRead(WorkflowSummary):
     revision: int
     workflow: WorkflowDefinition
     tasks: list[ChecklistTask]
+    source_status: dict[str, SourceStatus]
 
 
 class NodeEdit(BaseModel):

@@ -86,15 +86,21 @@ test("reviews the model request before sending and checks off a confirmed task",
   const nodes = [
     { ...step, id: "start", type: "start", title: "Start", needs_confirmation: false },
     step,
+    { ...step, id: "condition", type: "condition", title: "Is the panel powered?", needs_confirmation: false },
     { ...step, id: "end", type: "end", title: "End", needs_confirmation: false },
+  ];
+  const edges = [
+    { id: "branch", source: "condition", target: step.id, label: "Power is on", condition: "Power is on" },
   ];
   const workflow = {
     id: "saved", version: 1, name: "Panel inspection", confirmed_at: null, revision: 1,
-    workflow: { name: "Panel inspection", nodes, edges: [], document_refs: [{ document_id: "doc" }] },
+    workflow: { name: "Panel inspection", nodes, edges, document_refs: [{ document_id: "doc" }] },
     tasks: [],
   };
   const task = { id: "task", node_id: step.id, status: "pending" };
   const confirmed = { ...workflow, confirmed_at: "2026-12-28T00:00:00Z", tasks: [task] };
+  let wasConfirmed = false;
+  let wasChecked = false;
   const fetchMock = vi.fn(async (path: string, options?: RequestInit) => {
     let body: unknown = [];
     if (path.endsWith("/health")) body = { status: "ok" };
@@ -121,20 +127,27 @@ test("reviews the model request before sending and checks off a confirmed task",
         },
       }));
     }
-    if (path.endsWith("/workflows/saved")) body = workflow;
+    if (path.endsWith("/workflows")) body = wasConfirmed ? [confirmed] : [];
+    if (path.endsWith("/workflows/saved")) {
+      body = wasConfirmed
+        ? { ...confirmed, tasks: [{ ...task, status: wasChecked ? "completed" : "pending" }] }
+        : workflow;
+    }
     if (path.endsWith("/confirm")) {
       expect(JSON.parse(options?.body as string).acknowledged_node_ids).toEqual([step.id]);
+      wasConfirmed = true;
       body = confirmed;
     }
     if (path.endsWith("/tasks/task")) {
       expect(JSON.parse(options?.body as string)).toEqual({ completed: true });
+      wasChecked = true;
       body = { ...task, status: "completed" };
     }
     return { ok: true, json: async () => body };
   });
   vi.stubGlobal("fetch", fetchMock);
 
-  render(<App />);
+  const { unmount } = render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Open workspace" }));
   fireEvent.click(await screen.findByRole("button", { name: "panel.md" }));
   const previewButton = await screen.findByRole("button", { name: "Preview request" });
@@ -151,6 +164,13 @@ test("reviews the model request before sending and checks off a confirmed task",
   fireEvent.click(confirmButton);
   const checkbox = await screen.findByRole("checkbox", { name: "Inspect the panel" });
   fireEvent.click(checkbox);
-  expect(await screen.findByText("1 of 1 complete")).toBeInTheDocument();
+  expect(await screen.findByText("1 marked complete")).toBeInTheDocument();
+  expect(screen.getByText("Power is on → Inspect the panel")).toBeInTheDocument();
+  expect(screen.getAllByText("· When Power is on")).toHaveLength(2);
   expect(checkbox).toBeChecked();
+  unmount();
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Panel inspection/ }));
+  expect(await screen.findByRole("checkbox", { name: "Inspect the panel" })).toBeChecked();
 });

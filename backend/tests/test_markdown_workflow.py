@@ -1,14 +1,16 @@
 import json
 from collections.abc import AsyncIterator
-from functools import partial
+from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient, MockTransport, Request, Response
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.ai import provider
 from app.core.config import Settings, get_settings
 from app.database import Base
+from app.database.models import DocumentModel
 from app.database.session import get_session
 from app.main import create_app
 from app.schemas.workflow import WorkflowDocumentRef
@@ -61,9 +63,10 @@ async def test_markdown_consent_review_and_checklist(monkeypatch: pytest.MonkeyP
 
     application.dependency_overrides[get_session] = session_override
     application.dependency_overrides[get_settings] = lambda: config
-    monkeypatch.setattr(
-        provider.httpx, "AsyncClient", partial(AsyncClient, transport=MockTransport(model_response))
-    )
+    def model_client(**options: object) -> AsyncClient:
+        return AsyncClient(**(options | {"transport": MockTransport(model_response)}))
+
+    monkeypatch.setattr(provider.httpx, "AsyncClient", model_client)
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
@@ -174,6 +177,12 @@ async def test_markdown_consent_review_and_checklist(monkeypatch: pytest.MonkeyP
                 "instructions": ["Write down the panel state."],
                 "expected_result": None,
             }
+            edited_check = await api.patch(f"{workflow_path}/nodes/{check['id']}", json=edit)
+            check_after_edit = edited_check.json()["workflow"]["nodes"][1]
+            assert check_after_edit["needs_confirmation"]
+            assert check_after_edit["evidence"][0]["block_ids"] == [selected]
+            assert check_after_edit["evidence"][0]["status"] == "needs_confirmation"
+            edit["revision"] = edited_check.json()["revision"]
             node_path = f"{workflow_path}/nodes/{log['id']}"
             edited = await api.patch(node_path, json=edit)
             assert edited.status_code == 200, edited.text
@@ -181,8 +190,13 @@ async def test_markdown_consent_review_and_checklist(monkeypatch: pytest.MonkeyP
             assert (await api.patch(node_path, json=edit)).status_code == 409
             confirmation = {
                 "revision": edited.json()["revision"],
-                "acknowledged_node_ids": [log["id"]],
+                "acknowledged_node_ids": [check["id"], log["id"]],
             }
+            missing_review = await api.post(
+                f"{workflow_path}/confirm",
+                json={**confirmation, "acknowledged_node_ids": [log["id"]]},
+            )
+            assert missing_review.json()["error"]["code"] == "review_required"
             confirmed = await api.post(f"{workflow_path}/confirm", json=confirmation)
             assert confirmed.status_code == 200, confirmed.text
             checklist = confirmed.json()["tasks"]
@@ -204,9 +218,7 @@ async def test_markdown_consent_review_and_checklist(monkeypatch: pytest.MonkeyP
             assert checked.json()["status"] == "completed"
             reopened = (await api.get(workflow_path)).json()
             assert any(task["status"] == "completed" for task in reopened["tasks"])
-            unchecked = await api.patch(task_path, json={"completed": False})
-            assert unchecked.json()["status"] == "pending"
-            assert len(requests) == 1
+            assert reopened["source_status"] == {document["document_id"]: "current"}
 
             changed = (await api.post(f"{workflows}/preview", json=preview_input)).json()
             config.llm_model = "different model"
@@ -228,6 +240,43 @@ async def test_markdown_consent_review_and_checklist(monkeypatch: pytest.MonkeyP
             assert events(failure.text)[-1][1]["error"]["code"] == "model_redirect"
             assert len(requests) == 2
             assert len((await api.get(workflows)).json()) == 1
+
+            provider_behavior = "normal"
+            retry = (await api.post(f"{workflows}/preview", json=preview_input)).json()
+            regenerated = await api.post(
+                f"{workflows}/generate", json={"preview_id": retry["preview_id"]}
+            )
+            replacement = events(regenerated.text)[-1][1]
+            assert replacement["workflow_id"] != reopened["id"]
+            assert replacement["workflow"]["version"] == 2
+            previous_version = await api.get(workflow_path)
+            assert any(task["status"] == "completed" for task in previous_version.json()["tasks"])
+
+            extraction = {"name": "Background only", "steps": []}
+            retry = (await api.post(f"{workflows}/preview", json=preview_input)).json()
+            no_action = await api.post(
+                f"{workflows}/generate", json={"preview_id": retry["preview_id"]}
+            )
+            assert events(no_action.text)[-1][1]["error"]["code"] == "no_actionable_content"
+            assert len((await api.get(workflows)).json()) == 2
+
+            async with sessions.begin() as session:
+                await session.execute(
+                    update(DocumentModel)
+                    .where(DocumentModel.id == UUID(document["document_id"]))
+                    .values(content="Simulated out-of-band source change.")
+                )
+            saved_path = f"{workflows}/{replacement['workflow_id']}"
+            stale = (await api.get(saved_path)).json()
+            assert stale["source_status"] == {document["document_id"]: "changed"}
+            assert stale["workflow"]["nodes"][1]["evidence"][0]["status"] == "needs_confirmation"
+            stale_confirmation = await api.post(
+                f"{saved_path}/confirm",
+                json={"revision": stale["revision"], "acknowledged_node_ids": [log["id"]]},
+            )
+            assert stale_confirmation.json()["error"]["code"] == "review_required"
+            unchecked = await api.patch(task_path, json={"completed": False})
+            assert unchecked.json()["status"] == "pending"
     finally:
         await engine.dispose()
 
@@ -236,6 +285,7 @@ async def test_markdown_consent_review_and_checklist(monkeypatch: pytest.MonkeyP
     ("prerequisites", "message"),
     [
         (["b"], "circular"),
+        (["a"], "circular"),
         (["missing"], "unknown prerequisite"),
         (["b", "b"], "duplicate dependencies"),
     ],

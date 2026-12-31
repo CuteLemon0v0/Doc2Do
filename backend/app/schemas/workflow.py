@@ -1,4 +1,5 @@
 from enum import StrEnum
+from graphlib import CycleError, TopologicalSorter
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -90,12 +91,17 @@ class WorkflowDefinition(BaseModel):
         if len(edge_ids) != len(set(edge_ids)):
             raise ValueError("workflow edge ids must be unique")
 
-        known_ids = set(node_ids)
+        prerequisites: dict[str, set[str]] = {node_id: set() for node_id in node_ids}
         for edge in self.edges:
-            if edge.source not in known_ids or edge.target not in known_ids:
+            if edge.source not in prerequisites or edge.target not in prerequisites:
                 raise ValueError(f"edge {edge.id} references an unknown node")
             if edge.source == edge.target:
                 raise ValueError(f"edge {edge.id} cannot connect a node to itself")
+            prerequisites[edge.target].add(edge.source)
+        try:
+            TopologicalSorter(prerequisites).prepare()
+        except CycleError as exc:
+            raise ValueError("workflow contains a circular dependency") from exc
 
         start_nodes = [node for node in self.nodes if node.type == NodeType.START]
         end_nodes = [node for node in self.nodes if node.type == NodeType.END]

@@ -28,6 +28,7 @@ from app.workflow.generator import (
     SYSTEM_PROMPT,
     Extraction,
     InvalidWorkflowError,
+    NoActionableContentError,
     extraction_input,
     map_workflow,
 )
@@ -164,6 +165,8 @@ async def generate_workflow(
             yield event("error", error={"code": exc.code, "message": str(exc)})
         except InvalidWorkflowError as exc:
             yield event("error", error={"code": "invalid_workflow", "message": str(exc)})
+        except NoActionableContentError as exc:
+            yield event("error", error={"code": "no_actionable_content", "message": str(exc)})
         except SQLAlchemyError:
             yield event(
                 "error",

@@ -28,7 +28,8 @@ Markdown processing starts without an LLM key. Compose publishes the service por
 2. Set `LLM_MODEL` to a model that supports JSON output mode. Set `LLM_API_KEY` if the provider requires it. Restart the backend after changes. For Docker Compose, run `docker compose up -d --force-recreate backend` so it reloads the environment.
 3. Create a workspace and upload a UTF-8 Markdown file such as the [example Docker deployment guide](examples/docker-deployment/docker-deployment.md). Use **Test model connection** to send a sample message.
 4. Select the blocks the model needs, then choose **Preview request**. Review the endpoint, model, and outgoing payload. **Send & generate** authorizes that request once. Each preview expires after 15 minutes. Its selected source input is limited to 500 blocks and 64 KiB.
-5. Inspect the draft canvas and citations, edit step text as needed, and acknowledge any steps marked for review. **Confirm & create checklist** saves your confirmation and creates checkboxes from task and check nodes. Saved workflows and check marks reopen from the workspace sidebar.
+5. Inspect the draft canvas and compare citations with the original blocks. Edit step text as needed and acknowledge the steps marked for review. Edits keep the original excerpts and flag them for review against the new text.
+6. **Confirm & create checklist** creates checkboxes from task and check nodes. Use the decision outcomes and prerequisites to choose which steps apply. Save check marks as you work and reopen saved versions from the workspace sidebar.
 
 ## Local development
 
@@ -66,5 +67,7 @@ For a local SQLite smoke run on Windows, set `$env:DATABASE_URL = 'sqlite+aiosql
 From `backend/`, run `python -m pytest`, `python -m ruff check app tests migrations scripts`, and `python -m alembic upgrade head --sql` to inspect the PostgreSQL migration SQL. To apply the migration, configure `DATABASE_URL` and run `python -m alembic upgrade head`.
 
 From `frontend/`, run `pnpm test`, `pnpm lint`, and `pnpm build`. The Vite development server proxies `/api` to the local FastAPI service.
+
+Run the five built-in [Markdown evaluation samples](backend/tests/fixtures/markdown_eval/README.md) against a configured model with `python -m scripts.evaluate_markdown` from `backend/` while the API is up.
 
 See [Architecture](docs/architecture.md), [Workflow contract](docs/workflow-schema.md), [API contracts](docs/api-contract.md), [Phase 1 plan](docs/phase-1-plan.md), and the [Phase 0 file inventory](docs/phase-0-files.md).

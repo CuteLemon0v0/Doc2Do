@@ -40,3 +40,9 @@ Markdown blocks carry an ID scoped to their document. Their location includes th
 The preview is local and expires in 15 minutes. Generation consumes it before any provider request. A changed payload or destination requires a fresh preview. Generation emits `progress` events with `extract`, `validate`, and `save` stages, followed by a `result` with the persisted `workflow_id` and validated `workflow`, or an `error` with the application error envelope. Validation failures before the stream use ordinary HTTP errors.
 
 The provider accepts one Markdown document's selected blocks per draft. Evidence is validated against those exact blocks. Unverifiable citations are removed and affected steps require explicit human acknowledgement before confirmation. A stale revision returns `409` when editing or confirming a draft. Repeating confirmation of a confirmed workflow returns its existing checklist.
+
+A valid empty model extraction ends with `no_actionable_content` and creates no draft. The model client may retry connection establishment once within its timeout. After a sent request fails, a new preview authorizes the next attempt.
+
+Workflow reads include `source_status` by document ID with `current`, `changed`, or `unavailable`. It describes integrity against the original document fingerprint. Editing step content retains original excerpts and requires a new acknowledgement. Changed sources, missing blocks and unmatched quotes require human review.
+
+Decision edges carry their outcome in `condition`. A node with `metadata.dependency_mode` set to `any` joins alternative paths. The checklist displays branch outcomes and prerequisites and records each checked item. The person executing the workflow chooses which path applies. A fresh generation creates another version with independent task state.

@@ -73,6 +73,15 @@ def test_workflow_requires_one_start_and_an_end() -> None:
         WorkflowDefinition.model_validate(payload)
 
 
+def test_workflow_rejects_circular_edges() -> None:
+    payload = valid_workflow()
+    edges = payload["edges"]
+    assert isinstance(edges, list)
+    edges.append({"id": "end-start", "source": "end", "target": "start"})
+    with pytest.raises(ValidationError, match="circular dependency"):
+        WorkflowDefinition.model_validate(payload)
+
+
 def test_committed_schema_matches_pydantic() -> None:
     schema_file = Path(__file__).resolve().parents[2] / "docs/schemas/workflow.schema.json"
     assert json.loads(schema_file.read_text(encoding="utf-8")) == (

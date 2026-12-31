@@ -22,6 +22,7 @@ The JSON Schema describes shape and field constraints. The Markdown generator va
 5. Self-referencing edges are rejected.
 6. Nodes can be `start`, `task`, `condition`, `check`, or `end`.
 7. Task state can be `pending`, `running`, `completed`, `failed`, `blocked`, or `paused`.
+8. Workflows are acyclic. A generated condition names its outcomes on outgoing edges. For a node with `metadata.dependency_mode: "any"`, any one of its prerequisite paths is sufficient. Other nodes require all listed prerequisites.
 
 ## Evidence and uncertainty
 
@@ -33,7 +34,7 @@ Each important node should contain one or more evidence references. An evidence 
 - an optional short supporting quote;
 - whether the claim is `supported` or `needs_confirmation`.
 
-Missing details and citations that fail verification set `needs_confirmation: true`. Human confirmation records review of those steps and keeps the uncertainty visible beside their source evidence.
+The generated `supported` status records an exact quote in a selected source block. Whether a quote supports the meaning of a step requires human review. Missing details and invalid citations set `needs_confirmation: true`. Editing a step keeps the original citations and marks them for review against the edited text.
 
 ## Minimal example
 
@@ -78,4 +79,4 @@ Missing details and citations that fail verification set `needs_confirmation: tr
 
 ## Task synchronization
 
-Confirmation creates one checklist row per task or check node. A confirmed workflow keeps its saved structure and text. Each task row records the user's checkbox as `pending` or `completed`.
+Confirmation creates one checklist row per task or check node. A confirmed workflow keeps its saved structure and text. Each task row records the user's checkbox as `pending` or `completed`. People use the displayed prerequisites and conditions to select a path manually.
