@@ -26,7 +26,9 @@ def test_initial_migration_upgrade_check_and_downgrade(monkeypatch: MonkeyPatch)
             tables = connection.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).fetchall()
-            assert {"workspaces", "documents", "workflows", "tasks"} <= {row[0] for row in tables}
+            assert {"workspaces", "documents", "workflows", "tasks", "generation_previews"} <= {
+                row[0] for row in tables
+            }
             command.downgrade(config, "base")
             tables = connection.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table'"

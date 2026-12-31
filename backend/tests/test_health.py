@@ -25,4 +25,4 @@ async def test_openapi_exposes_phase_zero_routes() -> None:
     assert "/api/health" in schema["paths"]
     assert "/api/meta" in schema["paths"]
     assert meta.status_code == 200
-    assert [phase["available"] for phase in meta.json()["capabilities"]] == [True, False]
+    assert [phase["available"] for phase in meta.json()["capabilities"]] == [True, True]

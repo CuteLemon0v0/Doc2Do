@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 
@@ -62,4 +62,95 @@ test("shows parsed evidence from a successful Markdown upload", async () => {
   fireEvent.change(input, { target: { files: [new File(["# Deployment guide"], "guide.md")] } });
   expect(await screen.findByText("1. Pull the image.")).toBeInTheDocument();
   expect(screen.getByText("Lines 4–4")).toBeInTheDocument();
+});
+
+test("reviews the model request before sending and checks off a confirmed task", async () => {
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  const workspace = { id: "ws", name: "Panel workspace" };
+  const document = {
+    document_id: "doc", filename: "panel.md", title: "Panel guide", warnings: [],
+    blocks: [{
+      id: "block", kind: "paragraph", text: "Inspect the panel.",
+      location: { start_line: 3, end_line: 3, section: "Panel guide" },
+    }],
+  };
+  const step = {
+    id: "step-inspect", type: "check", title: "Inspect the panel", description: "",
+    expected_result: null, instructions: [], evidence: [], needs_confirmation: true,
+    position: { x: 0, y: 125 },
+  };
+  const nodes = [
+    { ...step, id: "start", type: "start", title: "Start", needs_confirmation: false },
+    step,
+    { ...step, id: "end", type: "end", title: "End", needs_confirmation: false },
+  ];
+  const workflow = {
+    id: "saved", version: 1, name: "Panel inspection", confirmed_at: null, revision: 1,
+    workflow: { name: "Panel inspection", nodes, edges: [], document_refs: [{ document_id: "doc" }] },
+    tasks: [],
+  };
+  const task = { id: "task", node_id: step.id, status: "pending" };
+  const confirmed = { ...workflow, confirmed_at: "2026-12-28T00:00:00Z", tasks: [task] };
+  const fetchMock = vi.fn(async (path: string, options?: RequestInit) => {
+    let body: unknown = [];
+    if (path.endsWith("/health")) body = { status: "ok" };
+    if (path.endsWith("/workspaces")) body = [workspace];
+    if (path.endsWith("/documents")) body = [document];
+    if (path.endsWith("/documents/doc")) body = document;
+    if (path.endsWith("/model")) body = { configured: true, model: "test-model", endpoint: "https://model.test/v1/chat/completions" };
+    if (path.endsWith("/workflows/preview")) {
+      expect(JSON.parse(options?.body as string)).toEqual({ document_id: "doc", block_ids: ["block"] });
+      body = {
+        preview_id: "consent", expires_at: "2026-12-28T00:15:00Z",
+        endpoint: "https://model.test/v1/chat/completions", model: "test-model",
+        body: { messages: [{ role: "user", content: "Inspect the panel." }] },
+      };
+    }
+    if (path.endsWith("/workflows/generate")) {
+      expect(JSON.parse(options?.body as string)).toEqual({ preview_id: "consent" });
+      const encoder = new TextEncoder();
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('event: progress\ndata: {"stage":"extract"}\n'));
+          controller.enqueue(encoder.encode('\nevent: result\ndata: {"workflow_id":"saved"}\n\n'));
+          controller.close();
+        },
+      }));
+    }
+    if (path.endsWith("/workflows/saved")) body = workflow;
+    if (path.endsWith("/confirm")) {
+      expect(JSON.parse(options?.body as string).acknowledged_node_ids).toEqual([step.id]);
+      body = confirmed;
+    }
+    if (path.endsWith("/tasks/task")) {
+      expect(JSON.parse(options?.body as string)).toEqual({ completed: true });
+      body = { ...task, status: "completed" };
+    }
+    return { ok: true, json: async () => body };
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }));
+  fireEvent.click(await screen.findByRole("button", { name: "panel.md" }));
+  const previewButton = await screen.findByRole("button", { name: "Preview request" });
+  await waitFor(() => expect(previewButton).toBeEnabled());
+  fireEvent.click(previewButton);
+  expect(await screen.findByRole("heading", { name: "Review before sending" })).toBeInTheDocument();
+  expect(screen.getByText("https://model.test/v1/chat/completions")).toBeVisible();
+  expect(fetchMock.mock.calls.some(([path]) => path.endsWith("/generate"))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Send & generate" }));
+  expect(await screen.findByRole("heading", { name: "Panel inspection" })).toBeInTheDocument();
+  const confirmButton = screen.getByRole("button", { name: "Confirm & create checklist" });
+  expect(confirmButton).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "I reviewed Inspect the panel" }));
+  fireEvent.click(confirmButton);
+  const checkbox = await screen.findByRole("checkbox", { name: "Inspect the panel" });
+  fireEvent.click(checkbox);
+  expect(await screen.findByText("1 of 1 complete")).toBeInTheDocument();
+  expect(checkbox).toBeChecked();
 });

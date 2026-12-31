@@ -31,8 +31,8 @@ async def application_metadata() -> MetaResponse:
             ),
             CapabilityState(
                 phase="Phase 1",
-                available=False,
-                detail="Markdown source blocks are available. Workflow generation is pending.",
+                available=True,
+                detail="Markdown evidence, model preview, workflow review, and manual checklists",
             ),
         ],
     )

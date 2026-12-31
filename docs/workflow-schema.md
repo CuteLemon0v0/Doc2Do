@@ -7,11 +7,11 @@ The authoritative schema is generated from `backend/app/schemas/workflow.py` int
 ## Compatibility
 
 - `schema_version` identifies the contract format and is currently `1.0`.
-- `version` identifies a saved revision of one workflow.
+- `version` identifies a saved workflow within its workspace. The workflow API's separate `revision` field tracks changes to its draft.
 - Readers must reject unknown schema versions rather than guessing.
 - Pydantic models forbid unknown fields at graph-critical levels.
 
-The JSON Schema describes shape and field constraints. Cross-reference and graph rules run through Pydantic when the API accepts a payload. Phase 1 will also check evidence IDs against the persisted blocks from the workspace.
+The JSON Schema describes shape and field constraints. The Markdown generator validates extraction dependencies and exact evidence quotes against the blocks in the approved preview before saving.
 
 ## Graph rules
 
@@ -33,7 +33,7 @@ Each important node should contain one or more evidence references. An evidence 
 - an optional short supporting quote;
 - whether the claim is `supported` or `needs_confirmation`.
 
-When the source does not provide a concrete command or parameter, the generator sets `needs_confirmation: true`. It must not fill the gap with a plausible-looking value.
+Missing details and citations that fail verification set `needs_confirmation: true`. Human confirmation records review of those steps and keeps the uncertainty visible beside their source evidence.
 
 ## Minimal example
 
@@ -78,4 +78,4 @@ When the source does not provide a concrete command or parameter, the generator 
 
 ## Task synchronization
 
-Task rows are derived from actionable workflow nodes. The workflow remains the structural source of truth, while task rows hold mutable execution state. A workflow edit service in Phase 2 must preserve task state for unchanged node IDs, create tasks for new actionable nodes, and archive or explicitly resolve removed-node tasks.
+Confirmation creates one checklist row per task or check node. A confirmed workflow keeps its saved structure and text. Each task row records the user's checkbox as `pending` or `completed`.

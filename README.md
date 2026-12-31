@@ -4,7 +4,7 @@
 
 Doc2Do is a local-first, open-source AI workspace for turning technical documents into evidence-linked workflows and human-controlled tasks.
 
-The first Phase 1 slice supports creating a workspace, uploading UTF-8 Markdown, and reopening its saved source blocks with section names and line ranges. Workflow generation and the other document formats are upcoming.
+The Markdown workflow supports local import and line-level evidence, model request previews, draft workflow generation, human review, and a persistent manual checklist.
 
 ## Repository layout
 
@@ -22,7 +22,13 @@ The first Phase 1 slice supports creating a workspace, uploading UTF-8 Markdown,
 
 Markdown processing starts without an LLM key. Compose publishes the service ports on loopback only. If you customize database credentials with URL-reserved characters, supply a URL-encoded `DATABASE_URL` that uses the `postgres` service hostname.
 
-Open **Open workspace**, create a workspace, and upload the [example Docker deployment guide](examples/docker-deployment/docker-deployment.md). Select the saved document from the sidebar to reopen its evidence blocks.
+## Generate a workflow from Markdown
+
+1. In the repository root `.env`, set `LLM_BASE_URL` to your OpenAI-compatible API base URL (for example, `http://localhost:1234/v1` for a model running on the same host as the API). Doc2Do appends `/chat/completions`. With Docker Desktop, use `host.docker.internal` for a server on the host.
+2. Set `LLM_MODEL` to a model that supports JSON output mode. Set `LLM_API_KEY` if the provider requires it. Restart the backend after changes. For Docker Compose, run `docker compose up -d --force-recreate backend` so it reloads the environment.
+3. Create a workspace and upload a UTF-8 Markdown file such as the [example Docker deployment guide](examples/docker-deployment/docker-deployment.md). Use **Test model connection** to send a sample message.
+4. Select the blocks the model needs, then choose **Preview request**. Review the endpoint, model, and outgoing payload. **Send & generate** authorizes that request once. Each preview expires after 15 minutes. Its selected source input is limited to 500 blocks and 64 KiB.
+5. Inspect the draft canvas and citations, edit step text as needed, and acknowledge any steps marked for review. **Confirm & create checklist** saves your confirmation and creates checkboxes from task and check nodes. Saved workflows and check marks reopen from the workspace sidebar.
 
 ## Local development
 

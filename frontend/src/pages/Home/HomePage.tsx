@@ -93,7 +93,7 @@ export function HomePage({ onOpenWorkspace, onOpenExample }: HomePageProps) {
         <div className="mx-auto max-w-7xl px-6">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6578F1]">The product contract</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight">Document → Workflow → Tasks → Done</h2>
-          <p className="mt-3 max-w-2xl text-slate-600">Start with a Markdown guide. Doc2Do organizes the document into blocks and records where each block came from.</p>
+          <p className="mt-3 max-w-2xl text-slate-600">Upload a Markdown guide, preview the evidence you want to share with your model, and review the workflow before creating a manual checklist.</p>
         </div>
       </section>
     </main>

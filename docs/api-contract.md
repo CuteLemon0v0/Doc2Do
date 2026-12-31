@@ -23,43 +23,20 @@ FastAPI publishes the executable OpenAPI contract at `/openapi.json` and Swagger
 
 Markdown blocks carry an ID scoped to their document. Their location includes the heading path and inclusive one-based line range. An unreadable file returns `422`, another file format returns `415`, and a file over the configured limit returns `413`. Application errors use `{"error":{"code":"...","message":"..."}}`.
 
-## Planned v0.1 endpoints
+## Model, drafts, and the checklist
 
-These endpoints are intentionally not registered until their business logic exists. This avoids presenting `501` placeholders as working features.
-
-| Method | Path | Phase |
+| Method | Path | Request and result |
 | --- | --- | --- |
-| `POST` | `/api/workspaces/{id}/workflows/generate` | 1 |
-| `GET` | `/api/workflows/{id}` | 2 |
-| `PUT` | `/api/workflows/{id}` | 2 |
-| `POST` | `/api/tasks/{id}/complete` | 3 |
-| `POST` | `/api/tasks/{id}/fail` | 3 |
-| `POST` | `/api/copilot/chat` | 3 |
-| `GET` | `/api/workspaces/{id}/export` | 4 |
+| `GET` | `/api/model` | Read model readiness, model name, and destination |
+| `POST` | `/api/model/test` | Send a fixed synthetic prompt and validate the response |
+| `POST` | `/api/workspaces/{id}/workflows/preview` | Send `document_id` and selected `block_ids` to the local API. Receive `201` with the one-use `preview_id`, destination, request body, and expiration. |
+| `POST` | `/api/workspaces/{id}/workflows/generate` | Authorize the preview with `{"preview_id":"…"}`. Receive a server-sent event stream. |
+| `GET` | `/api/workspaces/{id}/workflows` | List saved workflows, newest first |
+| `GET` | `/api/workspaces/{id}/workflows/{workflow_id}` | Read a workflow, its edit revision, confirmation time, and checklist |
+| `PATCH` | `/api/workspaces/{id}/workflows/{workflow_id}/nodes/{node_id}` | Update draft step text using `revision`, `title`, `description`, `instructions`, and `expected_result` |
+| `POST` | `/api/workspaces/{id}/workflows/{workflow_id}/confirm` | Confirm the draft with `revision` and `acknowledged_node_ids`. Return the confirmed workflow and its new checklist. |
+| `PATCH` | `/api/workspaces/{id}/workflows/{workflow_id}/tasks/{task_id}` | Set a checkbox with `{"completed":true}` or `{"completed":false}`. Return the updated task. |
 
-Upload and generation paths include the owning workspace ID. This is the proposed Phase 1 API shape for review.
+The preview is local and expires in 15 minutes. Generation consumes it before any provider request. A changed payload or destination requires a fresh preview. Generation emits `progress` events with `extract`, `validate`, and `save` stages, followed by a `result` with the persisted `workflow_id` and validated `workflow`, or an `error` with the application error envelope. Validation failures before the stream use ordinary HTTP errors.
 
-## Proposed Phase 1 request and response bodies
-
-| Endpoint | Request | Success response |
-| --- | --- | --- |
-| Generate | JSON with a nonempty `document_ids` array scoped to the workspace | SSE `progress`, then exactly one `result` or `error` event. A result includes the persisted `workflow_id` and validated `workflow`. |
-
-Use an ordinary HTTP error for validation failures detected before starting the stream. For errors detected after streaming begins, send the same error envelope in the terminal event. Progress events report named stages and their status.
-
-## Additional error fields planned for generation
-
-Generation can add diagnostic fields to the current application error envelope:
-
-```json
-{
-  "error": {
-    "code": "document_parse_failed",
-    "message": "The DOCX file could not be parsed completely.",
-    "details": {},
-    "request_id": "..."
-  }
-}
-```
-
-Parse failures must be explicit. The service must not silently continue with incomplete content.
+The provider accepts one Markdown document's selected blocks per draft. Evidence is validated against those exact blocks. Unverifiable citations are removed and affected steps require explicit human acknowledgement before confirmation. A stale revision returns `409` when editing or confirming a draft. Repeating confirmation of a confirmed workflow returns its existing checklist.

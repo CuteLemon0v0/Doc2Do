@@ -1,5 +1,7 @@
 # Phase 1 implementation plan
 
+The Markdown workflow, from upload through a manually confirmed checklist, is implemented. See the [API contracts](api-contract.md) for the current endpoints and the [README](../README.md) for the model settings and review steps. The plan below records the broader implementation work, including PDF and DOCX.
+
 ## Outcome
 
 A developer can create a workspace, upload one supported technical document, observe parsing/generation progress, and receive a validated, evidence-linked Workflow JSON document. The UI may render the result minimally; full editing belongs to Phase 2.

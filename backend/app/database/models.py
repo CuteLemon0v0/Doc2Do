@@ -63,6 +63,8 @@ class WorkflowModel(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
     schema_version: Mapped[str] = mapped_column(String(16), nullable=False, default="1.0")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     nodes: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     edges: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     document_refs: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
@@ -74,6 +76,23 @@ class WorkflowModel(Base):
     workspace: Mapped[WorkspaceModel] = relationship(back_populates="workflows")
     tasks: Mapped[list["TaskModel"]] = relationship(
         back_populates="workflow", cascade="all, delete-orphan"
+    )
+
+
+class GenerationPreviewModel(Base):
+    __tablename__ = "generation_previews"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
+    )
+    block_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    request_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
     )
 
 

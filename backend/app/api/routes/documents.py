@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, UploadFile
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.api.errors import ApiError
@@ -81,12 +82,18 @@ async def list_documents(workspace_id: UUID, session: Session) -> list[DocumentS
     return [DocumentSummary.model_validate(row) for row in rows]
 
 
-@router.get("/{document_id}", response_model=StoredDocument)
-async def read_document(workspace_id: UUID, document_id: UUID, session: Session) -> StoredDocument:
+async def require_document(
+    workspace_id: UUID, document_id: UUID, session: AsyncSession
+) -> DocumentModel:
     query = select(DocumentModel).where(
         DocumentModel.id == document_id, DocumentModel.workspace_id == workspace_id
     )
     document = await session.scalar(query)
     if document is None:
         raise ApiError(404, "document_not_found", "This document is not in the workspace.")
-    return stored_document(document)
+    return document
+
+
+@router.get("/{document_id}", response_model=StoredDocument)
+async def read_document(workspace_id: UUID, document_id: UUID, session: Session) -> StoredDocument:
+    return stored_document(await require_document(workspace_id, document_id, session))

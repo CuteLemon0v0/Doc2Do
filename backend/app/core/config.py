@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     llm_base_url: str = Field(default="https://api.openai.com/v1", validation_alias="LLM_BASE_URL")
     llm_api_key: SecretStr | None = Field(default=None, validation_alias="LLM_API_KEY")
     llm_model: str | None = Field(default=None, validation_alias="LLM_MODEL")
-    llm_timeout_seconds: int = Field(default=60, validation_alias="LLM_TIMEOUT_SECONDS")
+    llm_timeout_seconds: int = Field(default=60, gt=0, validation_alias="LLM_TIMEOUT_SECONDS")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
